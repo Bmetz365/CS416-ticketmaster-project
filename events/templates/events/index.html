@@ -9,25 +9,31 @@
                 <h1 class="display-4 fw-normal">Ticketmaster</h1>
                 <p class="lead mb-4">Quickly find tickets around you & build your budget itinerary</p>
 
-                <div class="input-group mb-3">
-                    <input class="form-control" list="genreOptions" id="classificationInput" placeholder="Type to search by genre">
-                    <datalist id="genreOptions">
-                        <option value="Music">
-                        <option value="Sports">
-                        <option value="Theater">
-                        <option value="Family">
-                        <option value="Arts & Theater">
-                        <option value="Concerts">
-                        <option value="Comedy">
-                        <option value="Dance">
-                    </datalist>
-                    <input type="text" class="form-control" id="cityInput" placeholder="Enter a city e.g., Hartford">
-                    <button class="btn btn-primary" id="searchBtn" type="button">SEARCH</button>
-                </div>
+                <form method="GET" action="{% url 'index' %}">
+                    <div class="input-group mb-3">
+                        <input class="form-control" list="genreOptions" name="classification" id="classificationInput"
+                               value="{{ classification }}" placeholder="Type to search by genre">
+                        <datalist id="genreOptions">
+                            <option value="Music">
+                            <option value="Sports">
+                            <option value="Theater">
+                            <option value="Family">
+                            <option value="Arts & Theater">
+                            <option value="Concerts">
+                            <option value="Comedy">
+                            <option value="Dance">
+                        </datalist>
+                        <input type="text" class="form-control" name="city" id="cityInput"
+                               value="{{ city }}" placeholder="Enter a city e.g., Hartford">
+                        <button class="btn btn-primary" id="searchBtn" type="submit">SEARCH</button>
+                    </div>
+                </form>
 
-                <div id="alertBox" class="alert alert-danger d-none" role="alert">
-                    <span id="alertMessage">Search term cannot be empty. Please enter a search term.</span>
+                {% if error_message %}
+                <div id="alertBox" class="alert alert-danger" role="alert">
+                    <span id="alertMessage">{{ error_message }}</span>
                 </div>
+                {% endif %}
             </div>
         </div>
     </div>
@@ -36,12 +42,70 @@
 <div class="container my-5">
     <div class="row justify-content-center">
         <div class="col-lg-10">
-            <div id="eventCount" class="mb-3 fw-bold text-secondary"></div>
-            <div id="results" class="vstack gap-3"></div>
+            {% if total_events is not None %}
+                <div id="eventCount" class="mb-3 fw-bold text-secondary">
+                    Found {{ total_events }} events matching your search.
+                </div>
+            {% endif %}
+
+            <div id="results" class="vstack gap-3">
+                {% for event in events %}
+                <div class="card shadow-sm mb-3 overflow-hidden">
+                    <div class="row g-0 align-items-center">
+                        <div class="col-md-3">
+                            <img src="{{ event.image_url }}" class="img-fluid rounded-start h-100 object-fit-cover"
+                                 alt="{{ event.name }}" style="min-height: 160px;">
+                        </div>
+                        <div class="col-md-6">
+                            <div class="card-body">
+                                <h3 class="card-title h5 fw-bold">{{ event.name }}</h3>
+                                <p class="card-text text-muted mb-1">
+                                    <i class="bi bi-geo-alt-fill text-danger"></i> <strong>{{ event.venue_name }}</strong>
+                                </p>
+                                <p class="card-text mb-0 small text-secondary">{{ event.venue_address }}</p>
+                                <p class="card-text small text-secondary">{{ event.venue_location }}</p>
+                            </div>
+                        </div>
+                        <div class="col-md-3 text-md-end text-center p-3">
+                            <div class="text-primary-emphasis fw-bold mb-1">{{ event.formatted_date }}</div>
+                            <div class="text-muted mb-2">{{ event.formatted_time }}</div>
+                            <a href="{{ event.url }}" target="_blank" class="btn btn-outline-primary btn-sm w-100">
+                                <i class="bi bi-ticket-perforated"></i> Find tickets
+                            </a>
+
+                            {% if event.id in saved_ids %}
+                                <button class="btn btn-success btn-sm w-100 mt-2" disabled>
+                                    <i class="bi bi-check-circle"></i> Saved
+                                </button>
+                            {% else %}
+                                <button class="btn btn-primary btn-sm w-100 mt-2 open-save-modal"
+                                        data-id="{{ event.id }}"
+                                        data-name="{{ event.name }}"
+                                        data-venue="{{ event.venue_name }}"
+                                        data-location="{{ event.venue_location }}"
+                                        data-date="{{ event.formatted_date }}"
+                                        data-time="{{ event.formatted_time }}"
+                                        data-image="{{ event.image_url }}"
+                                        data-url="{{ event.url }}">
+                                    <i class="bi bi-bookmark-plus"></i> Save to Itinerary
+                                </button>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                {% empty %}
+                    {% if total_events == 0 %}
+                    <div class="card shadow-sm p-4 text-center">
+                        <p class="mb-0">Sorry... No results were found for the entered search term and city.</p>
+                    </div>
+                    {% endif %}
+                {% endfor %}
+            </div>
         </div>
     </div>
 </div>
 
+<!-- Save to Itinerary Modal -->
 <div class="modal fade" id="saveEventModal" tabindex="-1">
     <div class="modal-dialog">
         <div class="modal-content">
